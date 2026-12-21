@@ -111,17 +111,20 @@ def verify_c6_symmetry(words):
                 raise ValueError(f"symmetry violation: {cur} missing from code")
             orb.add(cur)
             cur = "".join(pi[ch] for ch in reversed(cur))
-        assert cur == w
+        if not (cur == w):
+            raise AssertionError("verification check failed")
         seen |= orb
         orbit_hist[len(orb)] = orbit_hist.get(len(orb), 0) + 1
-    assert orbit_hist == {6: 55, 3: 12, 1: 1}, f"unexpected orbit sizes {orbit_hist}"
+    if not (orbit_hist == {6: 55, 3: 12, 1: 1}):
+        raise AssertionError(f"unexpected orbit sizes {orbit_hist}")
     return orbit_hist
 
 
 def run_negative_controls():
     """Failing-first negative controls: prove tampered codes are rejected."""
     # Control 1: insert-delete shift pair at Levenshtein distance 2 (Hamming distance 7!)
-    assert levenshtein_distance("ACGTACG", "CGTACGA") == 2
+    if not (levenshtein_distance("ACGTACG", "CGTACGA") == 2):
+        raise AssertionError("verification check failed")
     bad_insdel = ("ACGTACG", "CGTACGA")
     try:
         verify_code(bad_insdel, 7, 3)
@@ -152,7 +155,8 @@ def main():
     run_negative_controls()
     orbit_hist = verify_c6_symmetry(CODEWORDS)
     size, min_dist, dist_counts = verify_code(CODEWORDS, N, D_MIN)
-    assert size == 367 and min_dist == 3
+    if not (size == 367 and min_dist == 3):
+        raise AssertionError("verification check failed")
     trivial_ub = 4 ** N
     summary = {
         "target_cell": "E_4(7, 3)",
