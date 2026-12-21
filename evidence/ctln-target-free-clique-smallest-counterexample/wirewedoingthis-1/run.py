@@ -98,13 +98,15 @@ def exact_charpoly_plus_int_matrix(M):
                         Cni[j] += mit * Ct[j]
         C = Cnext
         tr = sum(C[i][i] for i in range(n))
-        assert tr % k == 0, f"Faddeev-LeVerrier trace not divisible by {k}"
+        if not (tr % k == 0):
+            raise AssertionError(f"Faddeev-LeVerrier trace not divisible by {k}")
         c[k] = -(tr // k)
     for i in range(n):
         C[i][i] += c[n]
     for i in range(n):
         for j in range(n):
-            assert C[i][j] == 0, "Cayley-Hamilton zero-matrix check failed"
+            if not (C[i][j] == 0):
+                raise AssertionError("Cayley-Hamilton zero-matrix check failed")
     return [(-c[k] if (k & 1) else c[k]) for k in range(n + 1)]
 
 
@@ -180,7 +182,8 @@ def verify_ctln_counterexample(G, eps: Fraction, delta: Fraction):
     # Exact residual check M x == D * 1
     for i in range(n):
         res = sum(M[i][j] * x[j] for j in range(n)) - Fraction(D)
-        assert res == 0
+        if not (res == 0):
+            raise AssertionError("verification check failed")
     if any(xi <= 0 for xi in x):
         return False, "non_positive_fixed_point", {}
 
@@ -259,10 +262,13 @@ def prove_no_counterexample_up_to_5_at_std_params():
                 if (mask >> bit_k) & 1:
                     G[i][j] = 1
             ok, _, _ = verify_ctln_counterexample(G, eps, delta)
-            assert not ok, f"unexpected counterexample at m={m}, mask={mask}"
+            if not (not ok):
+                raise AssertionError(f"unexpected counterexample at m={m}, mask={mask}")
 
-        assert orbit_sum == (1 << nbits), f"Orbit-Stabilizer mismatch at m={m}"
-        assert canon_graphs == expected_canon[m], f"canonical count mismatch at m={m}: {canon_graphs}"
+        if not (orbit_sum == (1 << nbits)):
+            raise AssertionError(f"Orbit-Stabilizer mismatch at m={m}")
+        if not (canon_graphs == expected_canon[m]):
+            raise AssertionError(f"canonical count mismatch at m={m}: {canon_graphs}")
         counts[m] = canon_graphs
 
     return counts
@@ -274,12 +280,14 @@ def run_negative_controls():
     # 1. Clique K_6 -> rejected as clique
     k6 = [[0 if i == j else 1 for j in range(6)] for i in range(6)]
     ok, reason, _ = verify_ctln_counterexample(k6, eps, delta)
-    assert not ok and reason == "is_clique"
+    if not (not ok and reason == "is_clique"):
+        raise AssertionError("verification check failed")
 
     # 2. Graph with non-positive solution (star into vertex 0)
     star6 = [[1 if (i == 0 and j > 0) else 0 for j in range(6)] for i in range(6)]
     ok, reason, _ = verify_ctln_counterexample(star6, eps, delta)
-    assert not ok and reason == "non_positive_fixed_point"
+    if not (not ok and reason == "non_positive_fixed_point"):
+        raise AssertionError("verification check failed")
 
     # 3. Symmetric positive fixed point that is NOT Hurwitz-stable: K_6 minus directed 6-cycle
     k6_minus_c6 = [
@@ -287,18 +295,21 @@ def run_negative_controls():
         for i in range(6)
     ]
     ok, reason, _ = verify_ctln_counterexample(k6_minus_c6, eps, delta)
-    assert not ok and reason == "not_hurwitz_stable"
+    if not (not ok and reason == "not_hurwitz_stable"):
+        raise AssertionError("verification check failed")
 
     # 4. Illegal parameters (eps = 1/2, delta = 1/2 violates eps < delta/(1+delta) = 1/3)
     G11 = [[int(ch) for ch in row] for row in WITNESS_11_ROWS]
     ok, reason, _ = verify_ctln_counterexample(G11, Fraction(1, 2), Fraction(1, 2))
-    assert not ok and reason == "illegal_parameters"
+    if not (not ok and reason == "illegal_parameters"):
+        raise AssertionError("verification check failed")
 
     # 5. Self-loop tamper
     G_loop = [list(row) for row in G11]
     G_loop[0][0] = 1
     ok, reason, _ = verify_ctln_counterexample(G_loop, eps, delta)
-    assert not ok and reason == "self_loop"
+    if not (not ok and reason == "self_loop"):
+        raise AssertionError("verification check failed")
 
 
 def main():
@@ -307,7 +318,8 @@ def main():
 
     G11 = [[int(ch) for ch in row] for row in WITNESS_11_ROWS]
     ok, reason, cert11 = verify_ctln_counterexample(G11, Fraction(1, 4), Fraction(1, 2))
-    assert ok and reason == "certified", f"11-neuron witness failed: {reason}"
+    if not (ok and reason == "certified"):
+        raise AssertionError(f"11-neuron witness failed: {reason}")
 
     print(
         f"Certified Question (b) = YES at (eps, delta) = (1/4, 1/2): n=11 witness verified over Q "
