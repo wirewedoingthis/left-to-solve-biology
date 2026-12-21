@@ -7,7 +7,7 @@ Problem: https://lefttosolve.com/biology/p/ell-graph-suppressors-moran-bd
 We rigorously certify in exact integer and rational arithmetic (zero floating-point operations anywhere in `run.py`) that **every $\ell$-graph $\ell_6, \ell_8, \ell_{10}, \ell_{12}, \ell_{14}, \ell_{16}, \ell_{18}, \ell_{20}, \ell_{22}, \ell_{24}, \ell_{26}, \ell_{28}, \ell_{30}$ is a strict suppressor of selection** under the Birth–death (Bd) Moran process with uniform initialization:
 $$\Phi_{\ell_N}(r) < \Phi_0(r) = \frac{1 - r^{-1}}{1 - r^{-N}} \qquad \text{for all real } r > 1 \text{ and all even } N \in \{6, 8, \dots, 30\}.$$
 
-This advances the certified partial-progress record from $N_{\max} = 24$ (PR #7, `brightburrow-1`) to **$N_{\max} = 30$** (`claim.json`: `{"interval": ["30", "30"]}`), adding exact computer-algebra proofs for $\ell_{26}, \ell_{28}, \ell_{30}$ ($M = 349, 404, 463$ transient symmetry orbits).
+This advances the published exact computer-algebra baseline $N_{\max} = 10$ of Alcalde Cuesta, González Sequeiros, and Lozano Rojo (*PLoS ONE* 12(7): e0181278, 2017, PMC5503266, who gave only Monte Carlo evidence for orders $12$ to $24$) and the live repository PR #7 (`brightburrow-1`, $N_{\max} = 24$) to **$N_{\max} = 30$** (`claim.json`: `{"interval": ["30", "30"]}`), adding exact computer-algebra proofs for $\ell_{26}, \ell_{28}, \ell_{30}$ ($M = 349, 404, 463$ transient symmetry orbits).
 
 ---
 

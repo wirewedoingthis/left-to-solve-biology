@@ -4,7 +4,8 @@ Proves rigorously in exact integer and rational arithmetic (zero floating-point 
 every ell-graph ell_6, ell_8, ell_10, ell_12, ell_14, ell_16, ell_18, ell_20, ell_22, ell_24,
 ell_26, ell_28, ell_30 is a strict suppressor of selection under the Birth-death Moran process
 with uniform initialization (Phi_{ell_N}(r) < Phi_0(r) for all real r > 1), advancing the
-certified record from N_max = 24 to N_max = 30:
+published exact baseline N_max = 10 (Alcalde Cuesta, Gonzalez Sequeiros, Lozano Rojo 2017;
+Monte Carlo up to 24) and PR #7 certified record N_max = 24 to N_max = 30:
   1. Builds the exact symmetry-reduced integer block-tridiagonal linear system L(r) phi(r) = b(r)
      of dimension M = 2*n^2 + 5*n + 1 (N = 2n + 2) and computes the exact bordered Cauchy-Hadamard
      upper bound B_H on every coefficient of Q_tilde(r) = det L(r) and
@@ -119,7 +120,8 @@ def build_ell_model(n: int):
                     lookup[(i, j, a, b)] = (k, pos)
 
     M = sum(len(layers[k]) for k in range(1, N))
-    assert M == 2 * n * n + 5 * n + 1
+    if not (M == 2 * n * n + 5 * n + 1):
+        raise AssertionError("verification check failed")
 
     g_deg = gcd(2 * n, n + 1)
     wK = (n + 1) // g_deg
@@ -168,7 +170,8 @@ def build_ell_model(n: int):
                 ):
                     if val > 0:
                         kk, col = lookup[canon_state(*st)]
-                        assert kk == k + 1
+                        if not (kk == k + 1):
+                            raise AssertionError("verification check failed")
                         fmap[col] = fmap.get(col, 0) + val
 
             bA = i * (wK * (2 * n - i - j) + wh * (1 - a)) if i > 0 else 0
@@ -186,7 +189,8 @@ def build_ell_model(n: int):
                 ):
                     if val > 0:
                         kk, col = lookup[canon_state(*st)]
-                        assert kk == k - 1
+                        if not (kk == k - 1):
+                            raise AssertionError("verification check failed")
                         bmap[col] = bmap.get(col, 0) + val
 
             rg = gcd(gcd(dm, dp), rh)
@@ -336,7 +340,8 @@ def interp_deg_M_with_known_endpoints(xs_mid, ys_mid, y0_mod: int, yM_mod: int, 
     Since y(r) = y0 + r * W(r) + yM * r^M where deg(W) <= M - 2, W(x_i) = (y(x_i) - y0 - yM*x_i^M)/x_i.
     """
     D = M - 2
-    assert len(xs_mid) == D + 1
+    if not (len(xs_mid) == D + 1):
+        raise AssertionError("verification check failed")
     xs = xs_mid.astype(np.int64)
     inv_x = batch_inv_mod_p(xs % p, p)
     x_pow_M = np.array([pow(int(x), M, p) for x in xs], dtype=np.int64)
@@ -439,7 +444,8 @@ def solve_reduced_exact_fraction(m, r_val: Fraction):
             else:
                 for c, val in m["fwd_list"][k][u]:
                     res -= r_val * Fraction(val) * phi[k + 1][c]
-            assert res == 0, f"nonzero Fraction residual at N={N}, k={k}, u={u}"
+            if not (res == 0):
+                raise AssertionError(f"nonzero Fraction residual at N={N}, k={k}, u={u}")
 
     phi_val = (m["n"] * phi[1][m["idx_sA"]] + phi[1][m["idx_sa"]]) / Fraction(m["n"] + 1)
     return phi, phi_val
@@ -472,7 +478,8 @@ def verify_full_2n_unreduced(m, P_coeffs, Q_coeffs):
         phi_layers, phi_red = solve_reduced_exact_fraction(m, r_val)
         p_ev = sum(Fraction(c) * (r_val ** idx) for idx, c in enumerate(P_coeffs))
         q_ev = sum(Fraction(c) * (r_val ** idx) for idx, c in enumerate(Q_coeffs))
-        assert phi_red == p_ev / (Fraction(n + 1) * q_ev)
+        if not (phi_red == p_ev / (Fraction(n + 1) * q_ev)):
+            raise AssertionError("verification check failed")
 
         x_map = {(0, 0, 0, 0): Fraction(0), (n, n, 1, 1): Fraction(1)}
         for k in range(1, N):
@@ -502,7 +509,8 @@ def verify_full_2n_unreduced(m, P_coeffs, Q_coeffs):
                     if ((mask >> v) & 1) != um:
                         lhs_r += wt
                         rhs_v += wt * x_full[mask ^ (1 << v)]
-            assert lhs_r * x_full[mask] == rhs_v
+            if not (lhs_r * x_full[mask] == rhs_v):
+                raise AssertionError("verification check failed")
 
         if N == 6 and r_val == Fraction(3, 2):
             T = (1 << N) - 2
@@ -533,7 +541,8 @@ def verify_full_2n_unreduced(m, P_coeffs, Q_coeffs):
                         for j in range(col, T + 1):
                             Mat[r2][j] -= fac * Mat[col][j]
             phi_direct = sum(Mat[(1 << v) - 1][T] for v in range(N)) / N
-            assert phi_direct == phi_red
+            if not (phi_direct == phi_red):
+                raise AssertionError("verification check failed")
 
 
 def poly_trim(p):
@@ -793,10 +802,12 @@ def solve_and_certify_order(n: int, primes_pool):
     if N == 6:
         for f_id in (1, 2, 3, 4):
             ok_bad, _ = verify_polynomial_certificate(m, P_int, Q_int, check_prime, primes_pool, fault=f_id)
-            assert not ok_bad, f"negative control fault={f_id} unexpectedly passed"
+            if not (not ok_bad):
+                raise AssertionError(f"negative control fault={f_id} unexpectedly passed")
 
     ok, pos_method = verify_polynomial_certificate(m, P_int, Q_int, check_prime, primes_pool, fault=0)
-    assert ok, f"verification failed at N={N}: {pos_method}"
+    if not (ok):
+        raise AssertionError(f"verification failed at N={N}: {pos_method}")
 
     full_tag = ""
     if N <= 12:
