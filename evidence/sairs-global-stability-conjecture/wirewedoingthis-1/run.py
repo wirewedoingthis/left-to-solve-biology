@@ -95,7 +95,8 @@ def isqrt_floor(n: int) -> int:
 
 
 def iv_sqrt(a):
-    assert a[0] >= 0
+    if not (a[0] >= 0):
+        raise AssertionError("verification check failed")
     # sqrt(lo / 2^256) = sqrt(lo * 2^256) / 2^256
     lo_sq = isqrt_floor(a[0] << P_BITS)
     hi_arg = a[1] << P_BITS
@@ -261,7 +262,8 @@ def certify_raw_3x3_rational_cover(box, n_beta: int = 8, n_alpha: int = 4, n_sta
     def to_p(iv):
         lo = iv[0] * Dp
         hi = iv[1] * Dp
-        assert lo.denominator == 1 and hi.denominator == 1
+        if not (lo.denominator == 1 and hi.denominator == 1):
+            raise AssertionError("verification check failed")
         return (lo.numerator, hi.numerator)
 
     mu = to_p(box["mu"])
@@ -289,9 +291,12 @@ def certify_raw_3x3_rational_cover(box, n_beta: int = 8, n_alpha: int = 4, n_sta
     al_step = (al_full[1] - al_full[0]) // n_alpha
     ba_step = (ba_full[1] - ba_full[0]) // n_beta
     bi_step = (bi_full[1] - bi_full[0]) // n_beta
-    assert al_step * n_alpha == al_full[1] - al_full[0]
-    assert ba_step * n_beta == ba_full[1] - ba_full[0]
-    assert bi_step * n_beta == bi_full[1] - bi_full[0]
+    if not (al_step * n_alpha == al_full[1] - al_full[0]):
+        raise AssertionError("verification check failed")
+    if not (ba_step * n_beta == ba_full[1] - ba_full[0]):
+        raise AssertionError("verification check failed")
+    if not (bi_step * n_beta == bi_full[1] - bi_full[0]):
+        raise AssertionError("verification check failed")
 
     worst_num = None
     cells = 0
@@ -344,7 +349,8 @@ def run_negative_controls():
     b1["beta_A"] = (Fraction(4, 10), Fraction(5, 10))
     b1["beta_I"] = (Fraction(1, 10), Fraction(2, 10))
     ok, reason, _ = certify_exact_rational(b1)
-    assert not ok and reason == "R0_not_gt_1"
+    if not (not ok and reason == "R0_not_gt_1"):
+        raise AssertionError("verification check failed")
 
     # Fault 2: beta_A < delta_I (outside Conjecture 15 open region) with R_0 > 1
     b2 = dict(DEFAULT_BOX)
@@ -352,27 +358,33 @@ def run_negative_controls():
     b2["delta_I"] = (Fraction(2, 10), Fraction(3, 10))
     b2["alpha"] = (Fraction(15, 1), Fraction(16, 1))
     ok, reason, _ = certify_exact_rational(b2)
-    assert not ok and reason == "not_in_betaA_gt_deltaI"
+    if not (not ok and reason == "not_in_betaA_gt_deltaI"):
+        raise AssertionError("verification check failed")
 
     # Fault 3: overly large beta_A violating column-sum contraction
     b3 = dict(DEFAULT_BOX)
     b3["beta_A"] = (Fraction(8, 1), Fraction(9, 1))
     ok, reason, _ = certify_exact_rational(b3)
-    assert not ok and reason == "lozinskii_not_negative"
+    if not (not ok and reason == "lozinskii_not_negative"):
+        raise AssertionError("verification check failed")
 
 
 def main():
     run_negative_controls()
 
     ok_q, reason, q_info = certify_exact_rational(DEFAULT_BOX)
-    assert ok_q and reason == "ok", f"rational check failed: {reason}"
-    assert q_info["volume"] == Fraction(1, 78125)
+    if not (ok_q and reason == "ok"):
+        raise AssertionError(f"rational check failed: {reason}")
+    if not (q_info["volume"] == Fraction(1, 78125)):
+        raise AssertionError("verification check failed")
 
     ok_iv, iv_info = certify_iv_persistence_and_hurwitz(DEFAULT_BOX)
-    assert ok_iv, "256-bit interval persistence/Hurwitz check failed"
+    if not (ok_iv):
+        raise AssertionError("256-bit interval persistence/Hurwitz check failed")
 
     ok_raw, worst_mu1, cells = certify_raw_3x3_rational_cover(DEFAULT_BOX, n_beta=8, n_alpha=4, n_state=64)
-    assert ok_raw and worst_mu1 < 0, f"raw 3x3 rational cover failed: worst_mu1={worst_mu1}"
+    if not (ok_raw and worst_mu1 < 0):
+        raise AssertionError(f"raw 3x3 rational cover failed: worst_mu1={worst_mu1}")
 
     vol_str = f"{q_info['volume'].numerator}/{q_info['volume'].denominator}"
     print(
