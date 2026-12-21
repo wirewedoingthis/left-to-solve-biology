@@ -96,7 +96,8 @@ def build_upper_tables():
                 st_id[fq][fu] = len(st_fq)
                 st_fq.append(fq)
                 st_fu.append(fu)
-    assert len(st_fq) == 81
+    if not (len(st_fq) == 81):
+        raise AssertionError("verification check failed")
 
     # Exact integer counts g_run_cnt[allow][used][m] for unpaired runs of length m in 0..9
     g_run_cnt = [[[0] * 10 for _ in range(16)] for _ in range(16)]
@@ -411,14 +412,16 @@ def validate_maxspan_rules():
         for code in range(4 ** n):
             x = [(code >> (2 * k)) & 3 for k in range(n)]
             p = maxspan_dp_partner(x)
-            assert verify_loop_rules_on_structure(x, p, 0, n - 1), f"rule failure at n={n}, x={x}"
+            if not (verify_loop_rules_on_structure(x, p, 0, n - 1)):
+                raise AssertionError(f"rule failure at n={n}, x={x}")
     # Random verification on 400 strings up to length 28
     rng = random.Random(20261220)
     for _ in range(400):
         n = rng.randrange(8, 29)
         x = [rng.randrange(4) for _ in range(n)]
         p = maxspan_dp_partner(x)
-        assert verify_loop_rules_on_structure(x, p, 0, n - 1)
+        if not (verify_loop_rules_on_structure(x, p, 0, n - 1)):
+            raise AssertionError("verification check failed")
 
 
 def certify_upper_bound():
@@ -431,15 +434,27 @@ def certify_upper_bound():
     Bin_w, L_w = solve_float_witness(0.1578155, u_num / u_den, st_fq, st_fu, st_id, g_run_cnt)
 
     # Failing-first negative controls (3/3 must fail)
-    assert not verify_upper_cert_exact(u_num, u_den, z_num, z_den, 42200, 100000,
-                                       Bin_w, L_w, st_fq, st_fu, st_id, g_run_cnt, mutant=0)
-    assert not verify_upper_cert_exact(u_num, u_den, z_num, z_den, U_num, U_den,
-                                       Bin_w, L_w, st_fq, st_fu, st_id, g_run_cnt, mutant=2)
-    assert not verify_upper_cert_exact(u_num, u_den, 160000, 1000000, U_num, U_den,
-                                       Bin_w, L_w, st_fq, st_fu, st_id, g_run_cnt, mutant=0)
+    if not (
+        not verify_upper_cert_exact(u_num, u_den, z_num, z_den, 42200, 100000,
+                                               Bin_w, L_w, st_fq, st_fu, st_id, g_run_cnt, mutant=0)
+    ):
+        raise AssertionError("verification check failed")
+    if not (
+        not verify_upper_cert_exact(u_num, u_den, z_num, z_den, U_num, U_den,
+                                               Bin_w, L_w, st_fq, st_fu, st_id, g_run_cnt, mutant=2)
+    ):
+        raise AssertionError("verification check failed")
+    if not (
+        not verify_upper_cert_exact(u_num, u_den, 160000, 1000000, U_num, U_den,
+                                               Bin_w, L_w, st_fq, st_fu, st_id, g_run_cnt, mutant=0)
+    ):
+        raise AssertionError("verification check failed")
 
-    assert verify_upper_cert_exact(u_num, u_den, z_num, z_den, U_num, U_den,
-                                   Bin_w, L_w, st_fq, st_fu, st_id, g_run_cnt, mutant=0)
+    if not (
+        verify_upper_cert_exact(u_num, u_den, z_num, z_den, U_num, U_den,
+                                           Bin_w, L_w, st_fq, st_fu, st_id, g_run_cnt, mutant=0)
+    ):
+        raise AssertionError("verification check failed")
     log(f"Upper bound certified: beta <= {U_num}/{U_den} (exhaustive n<=7 + 82-state 256-bit supersolution, 3/3 mutants rejected)")
     return Fraction(U_num, U_den)
 
@@ -461,7 +476,8 @@ def verify_bellman_int64(V, lam_frac: Fraction, MATCH, HP_W) -> int:
     P, Q = lam_frac.numerator, lam_frac.denominator
     S = 2 * Q * (1 << SBITS)
     vmax = int(np.abs(V).max())
-    assert 2048 * (vmax + S) < (1 << 62), f"int64 headroom exceeded: {vmax}"
+    if not (2048 * (vmax + S) < (1 << 62)):
+        raise AssertionError(f"int64 headroom exceeded: {vmax}")
 
     rm = 1024 * (2 * Q - 2 * P) * (1 << SBITS)
     rs = -1024 * P * (1 << SBITS)
@@ -522,7 +538,8 @@ def greedy_structure_selftest(V, PAIR_OK, trials: int = 200, m: int = 300):
             xw = sum(Xp[p + i] << (2 * i) for i in range(H_WIN))
             yw = sum(Yp[q + i] << (2 * i) for i in range(H_WIN))
             o = p - q + D_OFF
-            assert 0 <= o < O
+            if not (0 <= o < O):
+                raise AssertionError("verification check failed")
             cands = []
             if PAIR_OK[Xp[p], Yp[q]]:
                 cands.append((rm + 64 * int(Vxy[o, xw >> 2, yw >> 2]), "m"))
@@ -551,12 +568,16 @@ def greedy_structure_selftest(V, PAIR_OK, trials: int = 200, m: int = 300):
                 q += 5
 
         used = [idx for pr in pairs for idx in pr]
-        assert len(used) == len(set(used)) and max(p, q) <= m
+        if not (len(used) == len(set(used)) and max(p, q) <= m):
+            raise AssertionError("verification check failed")
         for i, j in pairs:
-            assert 1 <= i < j <= n and j - i >= 4
-            assert (x[i - 1], x[j - 1]) in PAIRS
+            if not (1 <= i < j <= n and j - i >= 4):
+                raise AssertionError("verification check failed")
+            if not ((x[i - 1], x[j - 1]) in PAIRS):
+                raise AssertionError("verification check failed")
             for k, l in pairs:
-                assert not (i < k < j < l), f"crossing pairs {(i, j)} and {(k, l)}"
+                if not (not (i < k < j < l)):
+                    raise AssertionError(f"crossing pairs {(i, j)} and {(k, l)}")
 
 
 def certify_lower_bound():
@@ -607,10 +628,12 @@ def certify_lower_bound():
 
     # Failing-first negative control: impossible LAM_bad = 9/10 must give negative Bellman gap
     bad_gap = verify_bellman_int64(V, Fraction(9, 10), MATCH, HP_W)
-    assert bad_gap < 0, f"lower-bound negative control unexpectedly passed: {bad_gap}"
+    if not (bad_gap < 0):
+        raise AssertionError(f"lower-bound negative control unexpectedly passed: {bad_gap}")
 
     min_gap = verify_bellman_int64(V, LAM_LB, MATCH, HP_W)
-    assert min_gap >= 0, f"exact int64 Bellman certificate failed: min_gap={min_gap}"
+    if not (min_gap >= 0):
+        raise AssertionError(f"exact int64 Bellman certificate failed: min_gap={min_gap}")
 
     greedy_structure_selftest(V, PAIR_OK, trials=200, m=300)
     lb = LAM_LB / 2
@@ -621,7 +644,8 @@ def certify_lower_bound():
 def main():
     hi = certify_upper_bound()
     lo, min_gap = certify_lower_bound()
-    assert lo < hi
+    if not (lo < hi):
+        raise AssertionError("verification check failed")
     log(f"Certified enclosure: [{lo}, {hi}] = [{float(lo):.5f}, {float(hi):.5f}], width = {float(hi - lo):.5f} < 0.1")
     summary = {
         "lower_bound_exact": f"{lo.numerator}/{lo.denominator}",
