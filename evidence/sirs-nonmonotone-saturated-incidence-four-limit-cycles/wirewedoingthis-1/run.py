@@ -109,7 +109,8 @@ def verify_symbolic_3d_to_normal_form():
     dR = lpoly_add(lpoly_mul(mu, I), lpoly_mul(lpoly_add(d, delta), R), Fraction(-1))
     dSum = lpoly_add(lpoly_add(dS, dI), dR)
     expected_dSum = lpoly_add(b, lpoly_mul(d, lpoly_add(lpoly_add(S, I), R)), Fraction(-1))
-    assert lpoly_add(dSum, expected_dSum, Fraction(-1)) == {}, "3D invariant plane identity failed"
+    if not (lpoly_add(dSum, expected_dSum, Fraction(-1)) == {}):
+        raise AssertionError("3D invariant plane identity failed")
 
     # Check 2: Planar reduced system -> normal form (du/ds, dv/ds)
     # Variables (Laurent exponents): 0:u, 1:v, 2:Q0, 3:Q2, 4:m, 5:p, 6:w
@@ -171,8 +172,10 @@ def verify_symbolic_3d_to_normal_form():
         lpoly_add(lpoly_add(u, lpoly_mul(V, u2)), lpoly_mul(Q11, uv)),
         lpoly_add(lpoly_mul(R30, u3), lpoly_mul(Y, u2v), Fraction(-1)),
     )
-    assert lpoly_add(du_ds, exp_du, Fraction(-1)) == {}, "symbolic du/ds normal-form identity failed"
-    assert lpoly_add(dv_ds, exp_dv, Fraction(-1)) == {}, "symbolic dv/ds normal-form identity failed"
+    if not (lpoly_add(du_ds, exp_du, Fraction(-1)) == {}):
+        raise AssertionError("symbolic du/ds normal-form identity failed")
+    if not (lpoly_add(dv_ds, exp_dv, Fraction(-1)) == {}):
+        raise AssertionError("symbolic dv/ds normal-form identity failed")
 
 
 # --- Step 2: Engine 1 (Real Poincare-Lyapunov) & Engine 2 (Complex Birkhoff) over Q ---
@@ -498,7 +501,8 @@ def iv_div(a, b):
 
 
 def iv_sqrt(a):
-    assert a[0] >= 0
+    if not (a[0] >= 0):
+        raise AssertionError("verification check failed")
     lo_sq = isqrt(a[0] << P_BITS)
     hi_arg = a[1] << P_BITS
     r = isqrt(hi_arg)
@@ -627,19 +631,27 @@ def verify_order3_sharpness_witness(fault: int = 0):
 
 def main():
     # Failing-first negative controls
-    assert not verify_real_poincare_lyapunov(fault=1), "negative control 1 (real engine) failed"
-    assert not verify_complex_birkhoff(fault=1), "negative control 1 (complex engine) failed"
-    assert not verify_obstruction_roots(fault=2), "negative control 2 (admissibility gap) failed"
+    if not (not verify_real_poincare_lyapunov(fault=1)):
+        raise AssertionError("negative control 1 (real engine) failed")
+    if not (not verify_complex_birkhoff(fault=1)):
+        raise AssertionError("negative control 1 (complex engine) failed")
+    if not (not verify_obstruction_roots(fault=2)):
+        raise AssertionError("negative control 2 (admissibility gap) failed")
     ok_bad3, _ = verify_order3_sharpness_witness(fault=3)
-    assert not ok_bad3, "negative control 3 (shifted p bracket) failed"
+    if not (not ok_bad3):
+        raise AssertionError("negative control 3 (shifted p bracket) failed")
 
     # Full positive proofs
     verify_symbolic_3d_to_normal_form()
-    assert verify_real_poincare_lyapunov(fault=0), "Engine 1 failed"
-    assert verify_complex_birkhoff(fault=0), "Engine 2 failed"
-    assert verify_obstruction_roots(fault=0), "Obstruction root isolation failed"
+    if not (verify_real_poincare_lyapunov(fault=0)):
+        raise AssertionError("Engine 1 failed")
+    if not (verify_complex_birkhoff(fault=0)):
+        raise AssertionError("Engine 2 failed")
+    if not (verify_obstruction_roots(fault=0)):
+        raise AssertionError("Obstruction root isolation failed")
     ok_w, w_info = verify_order3_sharpness_witness(fault=0)
-    assert ok_w, "Order-3 sharpness witness failed"
+    if not (ok_w):
+        raise AssertionError("Order-3 sharpness witness failed")
 
     print(
         "Certified strict maximum weak-focus multiplicity = 3 (order >= 4 impossible): "
