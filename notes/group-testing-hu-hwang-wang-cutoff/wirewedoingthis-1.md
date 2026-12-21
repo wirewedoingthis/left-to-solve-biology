@@ -227,24 +227,29 @@ def verify_decision_tree(inst: HHWInstance, tree, max_depth: int):
         steps = 0
         while cur[0] == "node":
             _, T, t_pos, t_neg = cur
-            assert 1 <= T < (1 << inst.n)
+            if not (1 <= T < (1 << inst.n)):
+                raise AssertionError("verification check failed")
             steps += 1
-            assert steps <= max_depth
+            if not (steps <= max_depth):
+                raise AssertionError("verification check failed")
             cur = t_pos if (hm & T) else t_neg
-        assert cur == ("leaf", hm), f"tree misidentified {hm}: got {cur}"
+        if not (cur == ("leaf", hm)):
+            raise AssertionError(f"tree misidentified {hm}: got {cur}")
 
 
 def main():
     t0 = time.time()
     # 1. Failing-first negative control: singletons only must fail (2, 7) in 5 tests
     inst27_bad = HHWInstance(2, 7)
-    assert not inst27_bad.solve(inst27_bad.all_mask, 5, singletons_only=True, build_tree=False)
+    if not (not inst27_bad.solve(inst27_bad.all_mask, 5, singletons_only=True, build_tree=False)):
+        raise AssertionError("verification check failed")
 
     # 2. Positive controls: n = 3d + 1 has M(d, n) <= n - 2 with explicit verified trees
     for d, n, k in ((2, 7, 5), (3, 10, 8)):
         inst = HHWInstance(d, n)
         tree = inst.solve(inst.all_mask, k, build_tree=True)
-        assert tree is not None, f"positive control ({d}, {n}) failed"
+        if not (tree is not None):
+            raise AssertionError(f"positive control ({d}, {n}) failed")
         verify_decision_tree(inst, tree, k)
 
     # 3. Settle all 5 listed open cases in 21/8 < n/d <= 3
@@ -253,7 +258,8 @@ def main():
         tc = time.time()
         inst = HHWInstance(d, n)
         solvable_nm2 = inst.solve(inst.all_mask, n - 2, build_tree=False)
-        assert not solvable_nm2, f"counterexample found at ({d}, {n})"
+        if not (not solvable_nm2):
+            raise AssertionError(f"counterexample found at ({d}, {n})")
         results[f"({d},{n})"] = {
             "hypotheses": inst.H,
             "tested_depth_n_minus_2": n - 2,
