@@ -344,17 +344,21 @@ def certify_network(params, fault: int = 0):
     v0 = sturm_var(seq, Fraction(0))
     vinf = sturm_var_inf(seq)
     vhi = sturm_var(seq, bhi)
-    assert vhi == vinf
+    if not (vhi == vinf):
+        raise AssertionError("verification check failed")
 
     brackets = []
     isolate_roots(seq, Fraction(0), bhi, v0, vhi, brackets)
 
     # Verify strict opposite signs of P at endpoints of every isolated bracket (independent IVT check!)
     for blo, bhi_r in brackets:
-        assert blo > 0 and blo < bhi_r
-        assert poly_eval_sgn(P, blo) * poly_eval_sgn(P, bhi_r) == -1
+        if not (blo > 0 and blo < bhi_r):
+            raise AssertionError("verification check failed")
+        if not (poly_eval_sgn(P, blo) * poly_eval_sgn(P, bhi_r) == -1):
+            raise AssertionError("verification check failed")
     for idx in range(len(brackets) - 1):
-        assert brackets[idx][1] < brackets[idx + 1][0]
+        if not (brackets[idx][1] < brackets[idx + 1][0]):
+            raise AssertionError("verification check failed")
 
     # Convert parameters to 256-bit outward-rounded intervals
     iv_Etot = iv_from_frac(Etot)
@@ -555,18 +559,23 @@ def main():
     # Failing-first negative controls (all 3 must fail to certify 9 steady states)
     for f_id in (1, 2, 3):
         c_bad, _ = certify_network(p5, fault=f_id)
-        assert c_bad < 9, f"negative control fault={f_id} unexpectedly certified {c_bad} states"
+        if not (c_bad < 9):
+            raise AssertionError(f"negative control fault={f_id} unexpectedly certified {c_bad} states")
 
     c5, st5 = certify_network(p5, fault=0)
     c6, st6 = certify_network(p6, fault=0)
-    assert c5 == 9, f"expected 9 steady states for n=5, got {c5}"
-    assert c6 == 11, f"expected 11 steady states for n=6, got {c6}"
+    if not (c5 == 9):
+        raise AssertionError(f"expected 9 steady states for n=5, got {c5}")
+    if not (c6 == 11):
+        raise AssertionError(f"expected 11 steady states for n=6, got {c6}")
 
     # Verify alternating index signs (+1, -1, +1, ..., +1) across the 9 and 11 ordered roots
     signs5 = [s["det_sign"] for s in st5]
     signs6 = [s["det_sign"] for s in st6]
-    assert len(set(signs5[::2])) == 1 and len(set(signs5[1::2])) == 1 and signs5[0] == -signs5[1]
-    assert len(set(signs6[::2])) == 1 and len(set(signs6[1::2])) == 1 and signs6[0] == -signs6[1]
+    if not (len(set(signs5[::2])) == 1 and len(set(signs5[1::2])) == 1 and signs5[0] == -signs5[1]):
+        raise AssertionError("verification check failed")
+    if not (len(set(signs6[::2])) == 1 and len(set(signs6[1::2])) == 1 and signs6[0] == -signs6[1]):
+        raise AssertionError("verification check failed")
 
     print(
         f"Certified n=5 -> {c5}/9 and n=6 -> {c6}/11 nondegenerate positive steady states "
