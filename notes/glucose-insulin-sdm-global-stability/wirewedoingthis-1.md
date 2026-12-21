@@ -55,7 +55,7 @@ $$G'(t) = b - e G(t) - a G(t) I(t), \qquad I'(t) = d\,f(G(t - \tau)) - c I(t).$$
 
 ## Reproducible Zero-Dependency Outward-Rounded Verifier (`glucose_sdm_cert.py`)
 
-Save the block below as `glucose_sdm_cert.py` and run `python3 -I glucose_sdm_cert.py` (uses **only the Python 3 standard library** via 128-bit outward-rounded fixed-point intervals with certified argument-reduced Taylor bounds for $\exp$ and $\ln$, finishes in $\sim 2\text{ s}$, and rejects $3/3$ planted negative controls):
+Save the block below as `glucose_sdm_cert.py` and run `python3 -I glucose_sdm_cert.py` (uses **only the Python 3 standard library** via 128-bit outward-rounded fixed-point intervals with certified argument-reduced Taylor bounds for $\exp$ and $\ln$, finishes in $\sim 52\text{ s}$ on one core with zero floating-point gates, and rejects $3/3$ planted negative controls even under `python3 -O`):
 
 ```python
 """Zero-dependency 128-bit outward-rounded interval certifier for global asymptotic stability
@@ -125,7 +125,8 @@ def iv_sqr(a):
 
 
 def iv_div(a, b):
-    assert not (b[0] <= 0 <= b[1]), "interval division by zero"
+    if not (not (b[0] <= 0 <= b[1])):
+        raise AssertionError("interval division by zero")
     ql, qh = [], []
     for av in a:
         for bv in b:
@@ -147,7 +148,8 @@ def exp_scalar_iv(x_fp: int):
     k = (x_fp + (ln2_mid >> 1)) // ln2_mid
     r_lo = x_fp - (k * LN2_IV[1] if k >= 0 else k * LN2_IV[0])
     r_hi = x_fp - (k * LN2_IV[0] if k >= 0 else k * LN2_IV[1])
-    assert max(abs(r_lo), abs(r_hi)) < (ONE // 2)
+    if not (max(abs(r_lo), abs(r_hi)) < (ONE // 2)):
+        raise AssertionError("verification check failed")
 
     def exp_pt_bounds(r: int):
         # Returns (lo, hi) enclosing exp(r / 2^128) * 2^128 for |r| < 2^127
@@ -182,7 +184,8 @@ def iv_exp(a):
 
 def ln_scalar_iv(x_fp: int):
     """Fast outward-rounded 128-bit enclosure of ln(x_fp / 2^128) for x_fp > 0."""
-    assert x_fp > 0
+    if not (x_fp > 0):
+        raise AssertionError("verification check failed")
     k = x_fp.bit_length() - 1 - P
     if k >= 0:
         m_lo = x_fp >> k
@@ -197,7 +200,8 @@ def ln_scalar_iv(x_fp: int):
     # Monotone t(m) = (m - 1)/(m + 1) in [-1/5, 1/7]
     t_lo = ((m_lo - ONE) << P) // (m_lo + ONE)
     t_hi = -((-(m_hi - ONE) << P) // (m_hi + ONE))
-    assert max(abs(t_lo), abs(t_hi)) <= (ONE // 4)
+    if not (max(abs(t_lo), abs(t_hi)) <= (ONE // 4)):
+        raise AssertionError("verification check failed")
 
     def atanh_bounds(t: int):
         t2_lo = (t * t) >> P
@@ -308,17 +312,20 @@ def certify_subject(spec, fault: int = 0):
     GL = iv_mul(s["Gb"], iv_exp(uL))
     fL = iv_hill(GL, s["alpha"], s["gamma"])
     dfL = iv_sub(s["fb"], fL)
-    assert dfL[0] > 0
+    if not (dfL[0] > 0):
+        raise AssertionError("verification check failed")
     R_left = iv_mul(
         iv_div(iv_mul(iv_mul(s["b"], s["d"]), iv_sqr(s["gamma"])), iv_mul(s["alpha"], dfL)),
         iv_pow_pos(iv_div(GL, s["alpha"]), two_g_m1),
     )
 
     GR = iv_mul(s["Gb"], iv_exp(uR))
-    assert GR[0] > s["alpha"][1]
+    if not (GR[0] > s["alpha"][1]):
+        raise AssertionError("verification check failed")
     fR = iv_hill(GR, s["alpha"], s["gamma"])
     dfR = iv_sub(fR, s["fb"])
-    assert dfR[0] > 0 and fR[0] > (ONE >> 1)
+    if not (dfR[0] > 0 and fR[0] > (ONE >> 1)):
+        raise AssertionError("verification check failed")
     p2p_R = iv_mul(iv_mul(s["d"], s["gamma"]), iv_f_one_minus_f(fR))
     kappa_R = iv_div(iv_mul(s["d"], dfR), s["p1_0"])
     R_right = iv_div(iv_sqr(p2p_R), kappa_R)
@@ -340,9 +347,11 @@ def certify_subject(spec, fault: int = 0):
         p2b = iv_mul(s["d"], iv_sub(iv_hill(iv_mul(s["Gb"], iv_exp((bu_fp, bu_fp))), s["alpha"], s["gamma"]), s["fb"]))
         p1_iv = (p1a[0], p1b[1])
         p2_iv = (p2a[0], p2b[1])
-        assert not (p1_iv[0] <= 0 <= p1_iv[1]) and not (p2_iv[0] <= 0 <= p2_iv[1])
+        if not (not (p1_iv[0] <= 0 <= p1_iv[1]) and not (p2_iv[0] <= 0 <= p2_iv[1])):
+            raise AssertionError("verification check failed")
         kap = iv_div(p2_iv, p1_iv)
-        assert kap[0] > 0
+        if not (kap[0] > 0):
+            raise AssertionError("verification check failed")
         f_sub = iv_hill(iv_mul(s["Gb"], iv_exp((au_fp, bu_fp))), s["alpha"], s["gamma"])
         p2p_sub = iv_mul(iv_mul(s["d"], s["gamma"]), iv_f_one_minus_f(f_sub))
         r_hi = iv_div(iv_sqr(p2p_sub), kap)[1]
@@ -415,11 +424,13 @@ def main():
     # Failing-first negative controls (3/3 must reject)
     for f in (1, 2, 3):
         ok_bad, _ = certify_subject(subj7, fault=f)
-        assert not ok_bad, f"negative control fault={f} unexpectedly passed"
+        if not (not ok_bad):
+            raise AssertionError(f"negative control fault={f} unexpectedly passed")
 
     ok7, info7 = certify_subject(subj7, fault=0)
     ok27, info27 = certify_subject(subj27, fault=0)
-    assert ok7 and ok27
+    if not (ok7 and ok27):
+        raise AssertionError("verification check failed")
 
     print(json.dumps({
         "certified_global_asymptotic_stability": True,
